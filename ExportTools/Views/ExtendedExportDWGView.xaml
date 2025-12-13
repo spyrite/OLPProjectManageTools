@@ -1,0 +1,127 @@
+﻿<mah:MetroWindow x:Class="OLP.ExportTools.Views.ExtendedExportDWGView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mah="clr-namespace:MahApps.Metro.Controls;assembly=MahApps.Metro"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+        xmlns:local="clr-namespace:OLP.ExportTools.Views"
+        xmlns:viewmodels="clr-namespace:OLP.ExportTools.ViewModels"
+        d:DataContext="{d:DesignInstance Type=viewmodels:ExtendedExportDWGVM}"
+        mc:Ignorable="d"
+        Title="Расширенный экспорт DWG" Height="300" Width="600"
+                 ResizeMode="NoResize"
+                 WindowStartupLocation="CenterScreen"
+                 Topmost="{Binding Topmost}">
+
+    <mah:MetroWindow.Resources>
+        <ResourceDictionary>
+
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Controls.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Fonts.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Colors.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Accents/Blue.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Accents/BaseLight.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Controls.AnimatedTabControl.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/ExportTools;component/resources/Styles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </mah:MetroWindow.Resources>
+    
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="150"/>
+            <RowDefinition/>
+            <RowDefinition Height="50"/>
+        </Grid.RowDefinitions>
+
+        <GroupBox Grid.Row="0"
+                  Header="Задайте настройки"
+                  Margin="0,5,0,0">
+            <Grid Margin="2,2,2,2">
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="100"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Row="0" Grid.Column="0"
+                           Text="Параметры экспорта"
+                           Style="{StaticResource TextBlockStyleDefault}"/>
+                <TextBlock Grid.Row="1" Grid.Column="0"
+                           Text="Путь экспорта"
+                           Style="{StaticResource TextBlockStyleDefault}"/>
+                <TextBlock Grid.Row="2" Grid.Column="0"
+                           Text="Имя файла/Префикс"
+                           Style="{StaticResource TextBlockStyleDefault}"/>
+
+                <Button Grid.Row="0" Grid.Column="2"
+                        Content="Изменить"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        Command="{Binding EditDWGSettings}"
+                        Margin="2,2,2,2"/>
+                <Button Grid.Row="1" Grid.Column="2"
+                        Content="Обзор"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        Command="{Binding BrowseExportPath}"
+                        Margin="2,2,2,2"/>
+                <ComboBox Grid.Row="0" Grid.Column="1"
+                          ItemsSource="{Binding AvailableDWGSettings}"
+                          SelectedValue="{Binding SelectedDWGSettingsName}"
+                          Margin="2,2,2,2"/>
+
+                <TextBox Grid.Row="1" Grid.Column="1"
+                         Text="{Binding ExportPath}"
+                         Margin="2,2,2,2"/>
+                <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2"
+                         Text="{Binding FileNameOrPrefix}"
+                         Margin="2,2,2,2"/>
+            </Grid>
+        </GroupBox>
+
+        <GroupBox Grid.Row="1"
+                  Header="Выберите расширенные опции">
+            <StackPanel Orientation="Vertical"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Margin="10,2,2,2">
+                <CheckBox Content="Экспортировать виды с границами подрезки"
+                          IsChecked="{Binding AllowDrawCropShapes}"/>
+            </StackPanel>
+
+        </GroupBox>
+
+
+        <StackPanel Grid.Row="2" 
+                    Orientation="Horizontal" 
+                    HorizontalAlignment="Right" 
+                    VerticalAlignment="Center"
+                    Margin="0,0,10,0">
+            <Button x:Name="OKButton"
+                    Content="OK"
+                    Style="{StaticResource ButtonStyleDefault}"
+                    IsDefault = "true"
+                    Command="{Binding Confirm}"/>
+
+            <Button x:Name="CancelButton"
+                    Content="Отмена"
+                    Style="{StaticResource ButtonStyleDefault}"
+                    IsCancel="True">
+
+                <i:Interaction.Triggers>
+                    <i:EventTrigger EventName="Click">
+                        <i:CallMethodAction MethodName="Close"
+                                            TargetObject="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window }}"/>
+                    </i:EventTrigger>
+                </i:Interaction.Triggers>
+            </Button>
+        </StackPanel>
+    </Grid>
+</mah:MetroWindow>
