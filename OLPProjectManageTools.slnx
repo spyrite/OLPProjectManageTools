@@ -15,5 +15,11 @@
     <BuildType Name="Debug 2024" />
     <BuildType Name="Debug 2025" />
   </Configurations>
+  <Project Path="CalculationTools/CalculationTools.csproj" Id="0346eed1-2aca-4838-be05-109ee4caeb3d">
+    <BuildType Solution="2024|*" Project="Debug 2023" />
+    <BuildType Solution="2025|*" Project="Debug 2023" />
+    <BuildType Solution="Debug 2024|*" Project="2023" />
+    <BuildType Solution="Debug 2025|*" Project="2023" />
+  </Project>
   <Project Path="ExportTools/ExportTools.csproj" />
 </Solution>
