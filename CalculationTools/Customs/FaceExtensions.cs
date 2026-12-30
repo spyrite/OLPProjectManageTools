@@ -1,4 +1,5 @@
 ﻿using Autodesk.Revit.DB;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -21,6 +22,25 @@ public static class FaceExtensions
     public static double GetArea(this Face face) => face.Area;
 
     /// <summary>
+    /// Вычисляет геометрический центр грани: берёт середину UV-диапазона
+    /// bounding box'а грани и проецирует её в 3D через <see cref="Face.Evaluate(UV)"/>.
+    /// </summary>
+    /// <param name="face">Грань, для которой ищем центр.</param>
+    /// <returns>3D-координаты центра грани.</returns>
+    public static XYZ GetFaceCenter(this Face face)
+    {
+        BoundingBoxUV bbox = face.GetBoundingBox();
+        UV center = new UV((bbox.Min.U + bbox.Max.U) / 2, (bbox.Min.V + bbox.Max.V) / 2);
+        return face.Evaluate(center);
+    }
+
+    public static bool IsVertical(this Face face, double threshold = 0.01)
+    {
+        XYZ normal = face.ComputeNormal(new UV(0.5, 0.5));
+        return Math.Abs(normal.Z) < threshold;
+    }
+
+    /// <summary>
     /// Проверяет, есть ли рядом фундаментная плита.
     /// Строит призму из тесселяции грани (выдавленную на допуск) и проверяет
     /// пересечение с элементами категории <see cref="BuiltInCategory.OST_StructuralFoundation"/>.
@@ -36,7 +56,7 @@ public static class FaceExtensions
         Mesh mesh = face.Triangulate();
         if (mesh == null || mesh.NumTriangles == 0) return false;
 
-        List<XYZ> points = [];
+        List<XYZ> points = new List<XYZ>();
         for (int i = 0; i < mesh.NumTriangles; i++)
         {
             MeshTriangle t = mesh.get_Triangle(i);
@@ -45,10 +65,10 @@ public static class FaceExtensions
             points.Add(t.get_Vertex(2));
         }
 
-        XYZ min = new(points.Min(p => p.X), points.Min(p => p.Y), points.Min(p => p.Z));
-        XYZ max = new(points.Max(p => p.X), points.Max(p => p.Y), points.Max(p => p.Z));
-        XYZ tol = new(toleranceFeet, toleranceFeet, toleranceFeet);
-        Outline outline = new(min - tol, max + tol);
+        XYZ min = new XYZ(points.Min(p => p.X), points.Min(p => p.Y), points.Min(p => p.Z));
+        XYZ max = new XYZ(points.Max(p => p.X), points.Max(p => p.Y), points.Max(p => p.Z));
+        XYZ tol = new XYZ(toleranceFeet, toleranceFeet, toleranceFeet);
+        Outline outline = new Outline(min - tol, max + tol);
 
         FilteredElementCollector candidates = new FilteredElementCollector(doc)
             .OfCategory(BuiltInCategory.OST_StructuralFoundation)
@@ -67,13 +87,15 @@ public static class FaceExtensions
             if (normal.GetLength() < DegenerateAreaThreshold) continue;
             normal = normal.Normalize();
 
-            CurveLoop profile = CurveLoop.Create([
+            CurveLoop profile = CurveLoop.Create(new List<Curve>
+            {
                 Line.CreateBound(p1, p2),
                 Line.CreateBound(p2, p3),
                 Line.CreateBound(p3, p1)
-            ]);
+            });
 
-            Solid prism = GeometryCreationUtilities.CreateExtrusionGeometry([profile], normal, toleranceFeet);
+            Solid prism = GeometryCreationUtilities.CreateExtrusionGeometry(
+                new List<CurveLoop> { profile }, normal, toleranceFeet);
             if (prism == null) continue;
 
             if (candidates.WherePasses(new ElementIntersectsSolidFilter(prism)).Any())
@@ -150,13 +172,15 @@ public static class FaceExtensions
             if (normal.GetLength() < 1e-9) continue;
             normal = normal.Normalize();
 
-            CurveLoop profile = CurveLoop.Create([
+            CurveLoop profile = CurveLoop.Create(new List<Curve>
+            {
                 Line.CreateBound(p1, p2),
                 Line.CreateBound(p2, p3),
                 Line.CreateBound(p3, p1)
-            ]);
+            });
 
-            Solid prism = GeometryCreationUtilities.CreateExtrusionGeometry([profile], normal, thickness);
+            Solid prism = GeometryCreationUtilities.CreateExtrusionGeometry(
+                new List<CurveLoop> { profile }, normal, thickness);
             if (prism == null) continue;
 
             result = result == null ? prism
@@ -186,7 +210,7 @@ public static class FaceExtensions
             MeshTriangle triangle = mesh.get_Triangle(i);
             XYZ center = (triangle.get_Vertex(0) + triangle.get_Vertex(1) + triangle.get_Vertex(2)) / 3;
 
-            if (IsPointInSolid(center, zoneSolid))
+            if (zoneSolid.IsPointInSolid(center))
             {
                 XYZ p1 = triangle.get_Vertex(0);
                 XYZ p2 = triangle.get_Vertex(1);
@@ -196,43 +220,5 @@ public static class FaceExtensions
         }
 
         return areaInZone;
-    }
-
-    /// <summary>
-    /// Проверяет принадлежность точки солиду: строит крошечный кубик вокруг точки
-    /// и делает boolean intersection с целевым солидом. Если объём пересечения
-    /// больше нуля — точка внутри.
-    /// </summary>
-    /// <param name="point">Проверяемая точка.</param>
-    /// <param name="solid">Солид-контейнер.</param>
-    /// <returns><c>true</c>, если точка лежит внутри солида.</returns>
-    private static bool IsPointInSolid(XYZ point, Solid solid)
-    {
-        double epsilon = 0.001;
-        XYZ min = point - new XYZ(epsilon, epsilon, epsilon);
-        XYZ max = point + new XYZ(epsilon, epsilon, epsilon);
-
-        CurveLoop bottomLoop = CurveLoop.Create([
-            Line.CreateBound(min, new XYZ(max.X, min.Y, min.Z)),
-            Line.CreateBound(new XYZ(max.X, min.Y, min.Z), new XYZ(max.X, max.Y, min.Z)),
-            Line.CreateBound(new XYZ(max.X, max.Y, min.Z), new XYZ(min.X, max.Y, min.Z)),
-            Line.CreateBound(new XYZ(min.X, max.Y, min.Z), min)
-        ]);
-
-        double height = max.Z - min.Z;
-        Solid pointSolid = GeometryCreationUtilities.CreateExtrusionGeometry([bottomLoop], XYZ.BasisZ, height);
-
-        if (pointSolid == null) return false;
-
-        try
-        {
-            Solid intersection = BooleanOperationsUtils.ExecuteBooleanOperation(
-                pointSolid, solid, BooleanOperationsType.Intersect);
-            return intersection != null && intersection.Volume > 0;
-        }
-        catch
-        {
-            return false;
-        }
     }
 }

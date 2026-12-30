@@ -8,29 +8,38 @@ namespace CalculationTools.Services;
 
 /// <summary>
 /// Поиск зон деформационных швов между фундаментными плитами.
-/// Зона формируется как boolean intersection расширенных солидов пар плит.
-/// Расширение солида делается через тесселяцию граней со сдвигом по нормалям.
+/// Зона формируется как boolean intersection частичных оболочек пар плит,
+/// построенных только вдоль швовых рёбер (без артефактов на углах периметра).
+/// Для одной пары плит может быть несколько прерывистых зон шва.
 /// </summary>
 public static class SettlementJointZoneFinder
 {
     /// <summary>
-    /// Находит зоны деформационных швов через пересечение расширенных солидов плит.
-    /// Для каждой пары плит извлекает их солиды, расширяет через тесселяцию граней
-    /// (сдвиг вершин по нормалям на допуск) и делает boolean intersection.
-    /// Результат — точная зона шва, учитывающая реальную форму плит.
+    /// Находит зоны деформационных швов. Для каждой пары плит:
+    /// 1. Строит расширенный солид каждой плиты через <see cref="FloorExtensions.CreateExpandedSolid"/>.
+    /// 2. Определяет связные компоненты швовых рёбер каждой плиты
+    ///    (попадание середины ребра в расширенный солид соседа).
+    /// 3. Для каждой пары компонент строит swept-оболочку и пересекает их —
+    ///    получает отдельный солид шва.
     /// </summary>
     /// <param name="floors">Список фундаментных плит.</param>
-    /// <param name="toleranceFeet">Допуск расширения солидов в футах.</param>
-    /// <returns>Список зон деформационных швов.</returns>
+    /// <param name="toleranceFeet">Допуск/ширина оболочки в футах.</param>
+    /// <returns>Список зон деформационных швов (для одной пары плит может быть несколько).</returns>
     public static List<SettlementJointZone> FindZones(List<Floor> floors, double toleranceFeet)
     {
-        List<SettlementJointZone> zones = [];
-        HashSet<(Floor, Floor)> processed = [];
+        List<SettlementJointZone> zones = new List<SettlementJointZone>();
+        HashSet<(Floor, Floor)> processed = new HashSet<(Floor, Floor)>();
 
-        Dictionary<Floor, Solid> floorSolids = floors
-            .Select(f => (f, f.GetSolid()))
-            .Where(t => t.Item2 != null)
-            .ToDictionary(t => t.f, t => t.Item2);
+        // Кэшируем расширенные солиды — один CreateExpandedSolid на плиту
+        Dictionary<Floor, Solid> expandedSolids = new Dictionary<Floor, Solid>();
+        foreach (Floor floor in floors)
+        {
+            Solid expanded = floor.CreateExpandedSolid(toleranceFeet);
+            if (expanded != null)
+            {
+                expandedSolids[floor] = expanded;
+            }
+        }
 
         for (int i = 0; i < floors.Count; i++)
         {
@@ -40,75 +49,39 @@ public static class SettlementJointZoneFinder
                 Floor f2 = floors[j];
 
                 if (processed.Contains((f1, f2))) continue;
-                if (!floorSolids.TryGetValue(f1, out Solid solid1)) continue;
-                if (!floorSolids.TryGetValue(f2, out Solid solid2)) continue;
+                if (!expandedSolids.TryGetValue(f1, out Solid exp1)) continue;
+                if (!expandedSolids.TryGetValue(f2, out Solid exp2)) continue;
 
-                Solid expanded1 = ExpandSolid(solid1, toleranceFeet);
-                Solid expanded2 = ExpandSolid(solid2, toleranceFeet);
+                List<List<Curve>> components1 = f1.GetJointPathComponents(exp2);
+                List<List<Curve>> components2 = f2.GetJointPathComponents(exp1);
 
-                if (expanded1 == null || expanded2 == null) continue;
+                if (components1.Count == 0 || components2.Count == 0) continue;
 
-                Solid zoneSolid = BooleanOperationsUtils.ExecuteBooleanOperation(
-                    expanded1, expanded2, BooleanOperationsType.Intersect);
-
-                if (zoneSolid != null && zoneSolid.Volume > 0)
+                // Для каждой пары компонент строим отдельную зону шва.
+                // Boolean intersection сам отфильтрует непересекающиеся пары.
+                foreach (List<Curve> comp1 in components1)
                 {
-                    zones.Add(new SettlementJointZone(zoneSolid, [f1, f2]));
-                    processed.Add((f1, f2));
+                    foreach (List<Curve> comp2 in components2)
+                    {
+                        Solid shell1 = f1.CreateFloorShell(toleranceFeet, comp1);
+                        Solid shell2 = f2.CreateFloorShell(toleranceFeet, comp2);
+
+                        if (shell1 == null || shell2 == null) continue;
+
+                        Solid zoneSolid = BooleanOperationsUtils.ExecuteBooleanOperation(
+                            shell1, shell2, BooleanOperationsType.Intersect);
+
+                        if (zoneSolid != null && zoneSolid.Volume > 0)
+                        {
+                            zones.Add(new SettlementJointZone(zoneSolid, new List<Floor> { f1, f2 }));
+                        }
+                    }
                 }
+
+                processed.Add((f1, f2));
             }
         }
 
         return zones;
-    }
-
-    /// <summary>
-    /// Расширяет солид через тесселяцию граней: для каждой грани тесселирует её,
-    /// сдвигает все вершины треугольников по нормали грани на заданный offset,
-    /// собирает обратно в солид через <see cref="TessellatedShapeBuilder"/>.
-    /// Работает для плит любой формы, включая криволинейные поверхности.
-    /// </summary>
-    /// <param name="solid">Исходный солид.</param>
-    /// <param name="offset">Величина расширения в футах.</param>
-    /// <returns>Расширенный солид или <c>null</c>, если не удалось построить.</returns>
-    private static Solid ExpandSolid(Solid solid, double offset)
-    {
-        try
-        {
-            TessellatedShapeBuilder builder = new TessellatedShapeBuilder();
-            builder.Target = TessellatedShapeBuilderTarget.Solid;
-            builder.Fallback = TessellatedShapeBuilderFallback.Abort;
-            builder.OpenConnectedFaceSet(false);
-
-            foreach (Face face in solid.Faces)
-            {
-                Mesh mesh = face.Triangulate();
-                if (mesh == null || mesh.NumTriangles == 0) continue;
-
-                XYZ normal = face.ComputeNormal(new UV(0.5, 0.5));
-
-                for (int i = 0; i < mesh.NumTriangles; i++)
-                {
-                    MeshTriangle tri = mesh.get_Triangle(i);
-                    XYZ p1 = tri.get_Vertex(0) + normal * offset;
-                    XYZ p2 = tri.get_Vertex(1) + normal * offset;
-                    XYZ p3 = tri.get_Vertex(2) + normal * offset;
-
-                    TessellatedFace tessFace = new TessellatedFace(
-                        [p1, p2, p3], ElementId.InvalidElementId);
-                    builder.AddFace(tessFace);
-                }
-            }
-
-            builder.CloseConnectedFaceSet();
-            builder.Build();
-
-            TessellatedShapeBuilderResult result = builder.GetBuildResult();
-            return result.GetGeometricalObjects()?.Cast<Solid>().FirstOrDefault();
-        }
-        catch
-        {
-            return null;
-        }
     }
 }

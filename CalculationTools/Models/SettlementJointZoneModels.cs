@@ -1,49 +1,35 @@
 ﻿using Autodesk.Revit.DB;
+using CalculationTools.Customs;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace CalculationTools.Models;
 
 /// <summary>
-/// Зона деформационного шва: солид области между двумя соприкасающимися
-/// фундаментными плитами и список этих плит.
+/// Зона деформационного шва между фундаментными плитами.
+/// Содержит солид зоны и список плит, между которыми она расположена.
 /// </summary>
 public class SettlementJointZone
 {
-    /// <summary>Солид зоны шва, построенный как пересечение расширенных bounding box'ов плит.</summary>
+    /// <summary>
+    /// Солид зоны деформационного шва.
+    /// </summary>
     public Solid ZoneSolid { get; }
 
-    /// <summary>Плиты, образующие эту зону шва.</summary>
-    public IReadOnlyList<Floor> ParticipatingFloors { get; }
+    /// <summary>
+    /// Плиты, между которыми расположена зона шва.
+    /// </summary>
+    public List<Floor> Floors { get; }
 
-    public SettlementJointZone(Solid solid, List<Floor> floors)
+    public SettlementJointZone(Solid zoneSolid, List<Floor> floors)
     {
-        ZoneSolid = solid;
-        ParticipatingFloors = floors;
-    }
-}
-
-/// <summary>
-/// Часть боковой грани фундаментной плиты, попадающая в зону деформационного шва.
-/// Хранит владельца (плиту), исходную грань и вычисленную площадь внутри зоны.
-/// </summary>
-public class FaceSegmentInJointZone
-{
-    /// <summary>Плита, которой принадлежит исходная грань.</summary>
-    public Floor OwnerFloor { get; }
-
-    /// <summary>Исходная грань целиком (часть, попавшая в зону шва).</summary>
-    public Face OriginalFace { get; }
-
-    /// <summary>Площадь части грани внутри зоны деформационного шва.</summary>
-    public double AreaInZone { get; }
-
-    public FaceSegmentInJointZone(Floor ownerFloor, Face originalFace, double areaInZone)
-    {
-        OwnerFloor = ownerFloor;
-        OriginalFace = originalFace;
-        AreaInZone = areaInZone;
+        ZoneSolid = zoneSolid;
+        Floors = floors;
     }
 
-    /// <summary>Нормаль исходной грани в её центре — используется как ключ группировки параллельных частей.</summary>
-    public XYZ NormalDirection => OriginalFace.ComputeNormal(new UV(0.5, 0.5));
+    /// <summary>
+    /// Возвращает площади стен шва, прилегающих к каждой плите из <see cref="Floors"/>.
+    /// </summary>
+    public Dictionary<Floor, double> GetAreas() =>
+        Floors.ToDictionary(f => f, f => ZoneSolid.GetAreaInZone(f));
 }

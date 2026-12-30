@@ -27,8 +27,8 @@ public class FaceGeometryComparer : IEqualityComparer<Face>
 
         if (!normalX.IsAlmostEqualTo(normalY, Tolerance)) return false;
 
-        XYZ centerX = GetFaceCenter(x);
-        XYZ centerY = GetFaceCenter(y);
+        XYZ centerX = x.GetFaceCenter();
+        XYZ centerY = y.GetFaceCenter();
 
         return centerX.IsAlmostEqualTo(centerY, Tolerance);
     }
@@ -41,7 +41,7 @@ public class FaceGeometryComparer : IEqualityComparer<Face>
         if (face == null) return 0;
 
         XYZ normal = face.ComputeNormal(new UV(0.5, 0.5));
-        XYZ center = GetFaceCenter(face);
+        XYZ center = face.GetFaceCenter();
 
         int normalHash = (int)(Math.Round(normal.X, 4) * 10000) ^
                         (int)(Math.Round(normal.Y, 4) * 10000) ^
@@ -52,18 +52,5 @@ public class FaceGeometryComparer : IEqualityComparer<Face>
                         (int)(Math.Round(center.Z, 4) * 10000);
 
         return normalHash ^ centerHash;
-    }
-
-    /// <summary>
-    /// Вычисляет геометрический центр грани: берёт середину UV-диапазона
-    /// bounding box'а грани и проецирует её в 3D через <see cref="Face.Evaluate(UV)"/>.
-    /// </summary>
-    /// <param name="face">Грань, для которой ищем центр.</param>
-    /// <returns>3D-координаты центра грани.</returns>
-    private static XYZ GetFaceCenter(Face face)
-    {
-        BoundingBoxUV bbox = face.GetBoundingBox();
-        UV center = new UV((bbox.Min.U + bbox.Max.U) / 2, (bbox.Min.V + bbox.Max.V) / 2);
-        return face.Evaluate(center);
     }
 }
