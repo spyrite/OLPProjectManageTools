@@ -109,7 +109,7 @@
 
                     <GroupBox Header="Вводные"
                               Grid.Row="0"
-                              Margin="2,2,2,2">
+                              Margin="0,2,0,2">
                         <Grid Margin="5,5,5,5"
                           VerticalAlignment="Top">
 
@@ -138,7 +138,7 @@
 
                         <GroupBox Header="Результат"
                                   Grid.Row="1"
-                                  Margin="2,2,2,2">
+                                  Margin="0,2,0,2">
                         <Grid Margin="5,5,5,5"
                           VerticalAlignment="Top">
 
