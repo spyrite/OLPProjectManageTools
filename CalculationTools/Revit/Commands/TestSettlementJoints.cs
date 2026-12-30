@@ -46,7 +46,7 @@ public class TestSettlementJoints : IExternalCommand
 
         double toleranceFeet = UnitUtils.ConvertToInternalUnits(JointZoneToleranceMm, DisplayUnitType.DUT_MILLIMETERS);
 
-        List<SettlementJointZone> jointZones = SettlementJointZoneFinder.FindZones(selectedFounds, toleranceFeet);
+        List<SettlementJointZoneModel> jointZones = SettlementJointZoneFinder.FindZones(selectedFounds, toleranceFeet);
 
         if (!jointZones.Any())
         {
@@ -58,7 +58,7 @@ public class TestSettlementJoints : IExternalCommand
         {
             tx.Start();
 
-            foreach (SettlementJointZone zone in jointZones)
+            foreach (SettlementJointZoneModel zone in jointZones)
             {
                 DirectShape ds = DirectShape.CreateElement(doc, new ElementId(BuiltInCategory.OST_GenericModel));
                 ds.SetShape(new List<GeometryObject> { zone.ZoneSolid });

@@ -1,0 +1,12 @@
+﻿<?xml version='1.0' encoding='utf-8'?>
+<SettingsFile xmlns="http://schemas.microsoft.com/VisualStudio/2004/01/settings" CurrentProfile="(Default)" GeneratedClassNamespace="CalculationTools.Properties" GeneratedClassName="FormworkCalculation">
+  <Profiles />
+  <Settings>
+    <Setting Name="HelpURL" Type="System.String" Scope="User">
+      <Value Profile="(Default)">https://docs.google.com/document/d/1-FIRIXCkbI3itYase3R7KcWjxz2A8QInMD8aEopRwM4/edit?tab=t.0</Value>
+    </Setting>
+    <Setting Name="ShowPreviewList" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+  </Settings>
+</SettingsFile>

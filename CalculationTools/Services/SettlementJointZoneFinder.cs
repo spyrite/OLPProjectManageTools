@@ -25,9 +25,9 @@ public static class SettlementJointZoneFinder
     /// <param name="floors">Список фундаментных плит.</param>
     /// <param name="toleranceFeet">Допуск/ширина оболочки в футах.</param>
     /// <returns>Список зон деформационных швов (для одной пары плит может быть несколько).</returns>
-    public static List<SettlementJointZone> FindZones(List<Floor> floors, double toleranceFeet)
+    public static List<SettlementJointZoneModel> FindZones(List<Floor> floors, double toleranceFeet)
     {
-        List<SettlementJointZone> zones = new List<SettlementJointZone>();
+        List<SettlementJointZoneModel> zones = new List<SettlementJointZoneModel>();
         HashSet<(Floor, Floor)> processed = new HashSet<(Floor, Floor)>();
 
         // Кэшируем расширенные солиды — один CreateExpandedSolid на плиту
@@ -73,7 +73,7 @@ public static class SettlementJointZoneFinder
 
                         if (zoneSolid != null && zoneSolid.Volume > 0)
                         {
-                            zones.Add(new SettlementJointZone(zoneSolid, new List<Floor> { f1, f2 }));
+                            zones.Add(new SettlementJointZoneModel(zoneSolid, new List<Floor> { f1, f2 }));
                         }
                     }
                 }

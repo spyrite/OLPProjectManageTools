@@ -9,7 +9,7 @@ namespace CalculationTools.Models;
 /// Зона деформационного шва между фундаментными плитами.
 /// Содержит солид зоны и список плит, между которыми она расположена.
 /// </summary>
-public class SettlementJointZone
+public class SettlementJointZoneModel
 {
     /// <summary>
     /// Солид зоны деформационного шва.
@@ -21,7 +21,7 @@ public class SettlementJointZone
     /// </summary>
     public List<Floor> Floors { get; }
 
-    public SettlementJointZone(Solid zoneSolid, List<Floor> floors)
+    public SettlementJointZoneModel(Solid zoneSolid, List<Floor> floors)
     {
         ZoneSolid = zoneSolid;
         Floors = floors;

@@ -11,7 +11,7 @@ using System.Linq;
 namespace CalculationTools.Revit.Commands;
 
 [Transaction(TransactionMode.Manual)]
-public class FormworkFoundation : IExternalCommand
+public class SettlementJointCalculation : IExternalCommand
 {
     private const double JointZoneToleranceMm = 150.0;
     private static readonly Guid AreaParameterGuid = Guid.Parse("f3e15758-bc94-4ec3-8b4e-27349d0c9923");
@@ -43,13 +43,13 @@ public class FormworkFoundation : IExternalCommand
         double toleranceFeet = UnitUtils.ConvertToInternalUnits(
             JointZoneToleranceMm, DisplayUnitType.DUT_MILLIMETERS);
 
-        List<SettlementJointZone> jointZones = SettlementJointZoneFinder
+        List<SettlementJointZoneModel> jointZones = SettlementJointZoneFinder
             .FindZones(selectedFounds, toleranceFeet);
 
         Dictionary<Floor, double> areaByFloor = selectedFounds
             .ToDictionary(f => f, _ => 0.0);
 
-        foreach (SettlementJointZone zone in jointZones)
+        foreach (SettlementJointZoneModel zone in jointZones)
         {
             foreach (KeyValuePair<Floor, double> kv in zone.GetAreas())
                 areaByFloor[kv.Key] += kv.Value;

@@ -129,7 +129,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="Revit\Commands\FormworkFoundation.cs" />
+    <None Include="Revit\Commands\SettlementJointCalculation.cs" />
   </ItemGroup>
 
   <!-- Fody -->
@@ -149,9 +149,18 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Resources\" />
-    <Folder Include="Views\" />
-    <Folder Include="ViewModels\" />
+    <Compile Update="Properties\FormworkCalculation.Designer.cs">
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>FormworkCalculation.settings</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Properties\FormworkCalculation.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>FormworkCalculation.Designer.cs</LastGenOutput>
+    </None>
   </ItemGroup>
 
 </Project>
